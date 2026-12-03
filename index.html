@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>CRM CadenciaB2B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Kanban A abordar → D0…D10 → desfechos; card abre ficha lateral; dados no Notion (Empresas e contatos) via intermediário no Netlify */
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#efece4; --col:#ece8de; --ink:#0f2340; --muted:#4a5464; --line:#dfdacd;
+  --accent:#d9532d; --accent-ink:#ffffff; --accent-soft:#fbe5dc;
+  --ok:#2d7a4f; --ok-soft:#e0f0e5; --warn:#8f5a00; --warn-soft:#f8ecd2; --bad:#b0352f; --bad-soft:#f7dfdc;
+  --fin:#2e5a9a; --fin-soft:#e2eaf6; --sau:#7a4a9a; --sau-soft:#efe5f5;
+  --shadow:0 1px 2px rgba(15,35,64,.08),0 2px 8px rgba(15,35,64,.05);
+  --f-ui:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"Manrope","Inter",ui-sans-serif,system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:8px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0b1a30; --surface:#12243f; --sunk:#0e1e36; --col:#0e1e36; --ink:#edf0f5; --muted:#a3adbd; --line:#24385a;
+  --accent:#f2795a; --accent-ink:#1a0d08; --accent-soft:#3a2219;
+  --ok:#6fc492; --ok-soft:#13301f; --warn:#e3a74c; --warn-soft:#33260f; --bad:#ef8a83; --bad-soft:#3a1b1a;
+  --fin:#8fb2ec; --fin-soft:#1a2c4b; --sau:#c9a0e0; --sau-soft:#2b1f3a;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.01em;font-family:var(--f-head)}
+h1{font-size:22px;font-weight:800} h2{font-size:16px;font-weight:700} h3{font-size:14px;font-weight:700}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600;min-height:34px}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=email],input[type=tel],input[type=password],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:36px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+.top .id{display:flex;flex-direction:column;gap:4px;min-width:0}
+.top .id p{margin:0;color:var(--muted);max-width:66ch}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.status{font-size:12px;color:var(--muted)} .status.err{color:var(--bad)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:700;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.panel>header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;gap:16px} .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.fin{background:var(--fin-soft);color:var(--fin)} .pill.sau{background:var(--sau-soft);color:var(--sau)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:var(--r);color:var(--muted);text-align:center}
+.bfilters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bfilters input[type=search]{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:36px;min-width:200px;flex:1;max-width:340px}
+.bfilters select{width:auto}
+.board{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;align-items:flex-start;scroll-snap-type:x proximity}
+.col{flex:0 0 250px;background:var(--col);border-radius:var(--r);display:flex;flex-direction:column;max-height:78vh;scroll-snap-align:start;border:1px solid transparent}
+.col.over{border-color:var(--accent);background:var(--accent-soft)}
+.col>header{padding:10px 12px 8px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--line)}
+.col>header .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.col>header .t b{font-family:var(--f-mono);font-size:14px}
+.col>header .t .n{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.col>header .d{font-size:12px;color:var(--muted);line-height:1.35}
+.col.rest>header b{color:var(--muted)}
+.col.out>header b,.col.pre>header b{font-family:var(--f-ui)}
+.col.pre{background:color-mix(in srgb,var(--fin-soft) 60%,var(--col))}
+.cards{padding:8px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:64px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 10px 8px;box-shadow:var(--shadow);cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;width:100%}
+.card:hover{border-color:var(--accent)}
+.card[draggable=true]{cursor:grab}
+.card .nm{font-weight:700;line-height:1.25}
+.card .cg{font-size:12px;color:var(--muted);line-height:1.3}
+.card .em{font-size:12px;font-weight:600}
+.card .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.card .todo{display:flex;gap:4px;flex-wrap:wrap}
+.tk{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.tk.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tk.skip{text-decoration:line-through}
+.tk.pend{border-color:var(--warn);color:var(--warn)}
+.card .mv{display:flex;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.card .mv button{background:var(--surface);border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:12px;cursor:pointer;padding:5px 10px;border-radius:5px;min-height:30px}
+.card .mv button[data-mv="1"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.card .mv button:hover:not(:disabled){color:var(--accent);background:var(--accent-soft)}
+.card .mv button:disabled{opacity:.35;cursor:default}
+.scrim{position:fixed;inset:0;background:rgba(10,16,20,.4);z-index:30}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:31;overflow-y:auto;border-left:1px solid var(--line);
+  padding:calc(18px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) 18px;display:flex;flex-direction:column;gap:16px}
+.drawer .hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.drawer .x{background:none;border:1px solid var(--line);border-radius:6px;width:34px;height:34px;cursor:pointer;font-size:18px;line-height:1;flex:0 0 auto}
+.sect{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px}
+.movebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.movebar select{width:auto;flex:1;min-width:150px}
+.daylist{display:flex;flex-direction:column}
+.dl{display:grid;grid-template-columns:46px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.dl:first-child{border-top:0}
+.dl .dn{font-family:var(--f-mono);font-weight:600;color:var(--muted)}
+.dl.cur .dn{color:var(--accent)}
+.dl .ev{display:flex;flex-direction:column;gap:6px;min-width:0}
+.steprow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:var(--surface);border:0;border-left:1px solid var(--line);padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.seg button[data-v=pulado][aria-pressed=true]{background:var(--sunk);color:var(--ink)}
+.note{font-size:12px;color:var(--muted)}
+.hist{font-size:12px;display:flex;flex-direction:column;gap:3px}
+.hist div{display:grid;grid-template-columns:86px 1fr;gap:8px}
+.mcopy{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+.mcopy:first-of-type{border-top:0;padding-top:0}
+.mcopy textarea{font-size:13px;line-height:1.45;background:var(--sunk)}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.brand{display:flex;align-items:center;gap:10px}
+.addact{display:flex;gap:8px} .addact input{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.kpi{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.kpi .v{font-family:var(--f-mono);font-size:26px;font-weight:600;line-height:1.1}
+.kpi .s{font-size:12px;color:var(--muted)}
+.dist{display:grid;grid-template-columns:repeat(var(--n,14),minmax(0,1fr));gap:4px;align-items:end;height:170px;padding-top:18px}
+.dist .b{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;min-width:0}
+.dist .b i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+.dist .b.out i{background:var(--ok)} .dist .b.pre i{background:var(--fin)} .dist .b.zero i{background:var(--line)}
+.dist .b span{font-family:var(--f-mono);font-size:11px}
+.dist .b small{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.steps{display:flex;flex-direction:column;gap:8px}
+.srow{display:grid;grid-template-columns:40px 160px 1fr 60px;gap:10px;align-items:center}
+.stack{display:flex;height:14px;background:var(--sunk);border-radius:3px;overflow:hidden}
+.stack .d{background:var(--accent)} .stack .p{background:var(--muted);opacity:.35}
+@media (max-width:560px){.srow{grid-template-columns:36px 1fr 56px}.srow .sn{display:none}.dist{grid-template-columns:repeat(7,minmax(0,1fr));height:auto;row-gap:14px}.dist .b{height:90px}}
+.log{display:flex;flex-direction:column}
+.log div{padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:100px 1fr;gap:10px;font-size:13px}
+.log div:first-child{border-top:0}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+table{border-collapse:collapse;width:100%;background:var(--surface)}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--sunk);font-weight:700}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:700;cursor:pointer;text-align:left}
+.timeline{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
+.tday{border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--surface);min-height:90px;display:flex;flex-direction:column;gap:6px}
+.tday.rest{background:var(--sunk);border-style:dashed}
+.tday .dn{font-family:var(--f-mono);font-weight:600}
+.tday ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.tday li{font-size:11px;font-weight:600;line-height:1.3}
+.tday li.e{color:var(--accent)} .tday li.l{color:var(--fin)} .tday li.c{color:var(--warn)} .tday li.w{color:var(--ok)}
+@media (max-width:900px){.timeline{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:460px){.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rules{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+.days{display:flex;flex-direction:column;gap:12px}
+.dcard{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.dcard>summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center}
+.dcard>summary::-webkit-details-marker{display:none}
+.dcard>summary .dn{font-family:var(--f-mono);font-size:18px;font-weight:600;color:var(--accent)}
+.dcard>summary .ar{color:var(--muted);transition:transform .15s}
+.dcard[open]>summary .ar{transform:rotate(90deg)}
+.dbody{padding:0 16px 16px;display:flex;flex-direction:column;gap:14px}
+.msg{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:1fr;gap:16px}
+.msg h4{margin:0 0 6px;font-size:13px}
+.msg .col2{min-width:0} .msg .col2 p{margin:0 0 8px;max-width:65ch;overflow-wrap:anywhere}
+.msg .subj{font-weight:700}
+.msg .en{background:var(--sunk);border-radius:6px;padding:10px 12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:13px;z-index:40;max-width:calc(100% - 32px)}
+.login{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<form class="panel login" id="login" hidden>
+  <div class="brand"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><rect x="0" y="12" width="6" height="10" rx="1.5" fill="var(--accent)" opacity=".45"/><rect x="10" y="6" width="6" height="16" rx="1.5" fill="var(--accent)" opacity=".72"/><rect x="20" y="0" width="6" height="22" rx="1.5" fill="var(--accent)"/></svg><span class="lbl" style="color:var(--ink)">CadenciaB2B</span></div>
+  <h1>CRM da prospecção</h1>
+  <div class="field"><label class="lbl" for="pw">Senha</label><input type="password" id="pw" autocomplete="current-password" required></div>
+  <button class="btn pri" type="submit">Entrar</button>
+  <span class="status" id="lerr"></span>
+</form>
+
+<div class="wrap" id="app" hidden>
+  <div class="top">
+    <div class="id">
+      <div class="brand"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><rect x="0" y="12" width="6" height="10" rx="1.5" fill="var(--accent)" opacity=".45"/><rect x="10" y="6" width="6" height="16" rx="1.5" fill="var(--accent)" opacity=".72"/><rect x="20" y="0" width="6" height="22" rx="1.5" fill="var(--accent)"/></svg><span class="lbl" style="color:var(--ink)">CadenciaB2B</span></div>
+      <h1>CRM da prospecção</h1>
+      <p>Cada lead é um card. Ele sai de “A abordar”, entra em D0 e avança dia a dia até o D10. Tudo o que você marca aqui é salvo no Notion (Empresas e contatos).</p>
+    </div>
+    <div class="movebar"><button class="btn" id="reload" type="button">Atualizar</button><button class="btn" id="sair" type="button">Sair</button></div>
+  </div>
+  <div class="status" id="status">Carregando dados…</div>
+
+  <nav class="tabs" aria-label="Vistas">
+    <a href="#kanban" data-v="kanban">Kanban</a>
+    <a href="#painel" data-v="painel">Painel</a>
+    <a href="#empresas" data-v="empresas">Empresas</a>
+    <a href="#cadencia" data-v="cadencia">Cadência (10 dias)</a>
+  </nav>
+
+  <section id="v-kanban" class="grid" style="gap:12px">
+    <div class="bfilters">
+      <input type="search" id="q" placeholder="Buscar nome, cargo ou empresa" aria-label="Buscar">
+      <select id="fsetor" aria-label="Segmento"><option value="">Todos os segmentos</option><option value="A">A · cresce por indicação</option><option value="B">B · SDR recém-contratado</option></select>
+      <select id="fprio" aria-label="Prioridade"><option value="">Toda prioridade</option><option>A</option><option>B</option><option>C</option></select>
+      <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fextra"> Mostrar fora do perfil</label>
+      <button class="btn pri" id="novo" type="button">+ Novo lead</button>
+    </div>
+    <span class="muted" style="font-size:12px">Use os botões embaixo do card para mudar de coluna (no computador também dá para arrastar). Clique no card para ver tudo.</span>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="v-painel" class="grid" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid g2">
+      <div class="panel"><header><h2>Onde estão os leads</h2><span class="muted" style="font-size:12px">cards por coluna do Kanban</span></header><div class="dist" id="dist"></div></div>
+      <div class="panel"><header><h2>Pendências do dia</h2><span class="muted" style="font-size:12px">toques do dia em que cada card está</span></header><div id="pend"></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="panel"><header><h2>Toques da cadência</h2><div class="legend"><span style="--c:var(--accent)">feito</span><span style="--c:color-mix(in srgb,var(--muted) 35%,transparent)">pulado</span></div></header><div class="steps" id="steps"></div></div>
+      <div class="panel"><header><h2>Últimas atividades</h2></header><div class="log" id="log"></div></div>
+    </div>
+  </section>
+
+  <section id="v-empresas" hidden>
+    <div class="panel"><header><h2 id="emphead">Empresas e leads</h2></header><div class="tscroll"><table style="min-width:760px"><thead><tr><th>Empresa</th><th>Setor</th><th>Lead</th><th>Cargo</th><th>Coluna</th><th>Sinal de compra</th></tr></thead><tbody id="emptb"></tbody></table></div></div>
+  </section>
+
+  <section id="v-cadencia" class="grid" hidden>
+    <div class="panel"><header><h2>D0 a D10</h2><span class="muted" style="font-size:12px">dias úteis, segunda a sexta</span></header><div class="timeline" id="timeline"></div></div>
+    <div class="panel"><header><h2>Regras de envio</h2></header>
+      <ul class="rules">
+        <li>Entrada (D0): só entra quem está no ICP (serviços de TI, 15 a 100 funcionários, quem decide), com sinal de compra registrado e pelo menos e-mail ou LinkedIn. O card passa para D1 no dia do primeiro e-mail.</li>
+        <li>Horários: e-mails entre 8h e 9h; ligações 9h–11h30 e 16h–17h30. A Ligação 2 sempre em horário diferente da 1.</li>
+        <li>WhatsApp só se o lead aceitou a conexão, respondeu algum contato ou o número é o comercial público dele. Nunca mais de 2 mensagens sem resposta.</li>
+        <li>Respondeu com interesse: sai da cadência; responder em até 2h propondo a call (card em “Respondeu”, depois “Reunião agendada”).</li>
+        <li>“Agora não”: agradecer, perguntar o melhor mês e mover para “Nutrir” (volta em 60 dias com um dado novo da Base de Dores).</li>
+        <li>“Não tenho interesse” ou fora do perfil: agradecer, anotar o motivo e mover para “Perdido”.</li>
+        <li>Telefone incorreto: segue só por e-mail e LinkedIn. Indicou outra pessoa: criar um card novo com origem “Indicação”.</li>
+        <li>D10 sem resposta: e-mail de encerramento enviado e card para “Nutrir”.</li>
+        <li>Veio do formulário (Qualificado): responder no mesmo dia com o material e a pergunta “hoje, quem cuida da prospecção aí?”.</li>
+      </ul>
+    </div>
+    <div class="days" id="days"></div>
+  </section>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Detalhes do lead"></aside>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+const API="https://cadenciab2b-crm.netlify.app/.netlify/functions/api";
+
+/* ---------- cadência oficial CadenciaB2B ---------- */
+const ASSIN=["Daniela Zanetti","CadenciaB2B — Prospecção com ritmo. Agenda com resultado.","cadenciab2b.com.br"];
+const TPL={
+ e1A:{h:"E-mail 1 · Segmento A (cresce por indicação)",assunto:"Agenda cheia num mês, vazia no outro?",txt:["Olá, {{nome}},","{{abertura}}","Em empresas B2B que estão crescendo, vejo muito este padrão: um mês a agenda do comercial está cheia, no outro quase vazia.","Na maioria das vezes, é porque os clientes novos chegam por indicação, e indicação não dá para acelerar.","Hoje, a maior parte dos clientes novos da {{empresa}} vem por indicação?","Um abraço,","{{assinatura}}"]},
+ e1B:{h:"E-mail 1 · Segmento B (SDR recém-contratado)",assunto:"O SDR novo já tem com quem conversar?",txt:["Olá, {{nome}},","{{aberturaB}}","O que mais acelera os primeiros meses é ele já começar com três coisas prontas: lista de quem procurar, roteiro e cadência testada. Sem isso, o começo costuma levar uns 3 meses até pegar ritmo.","Como vocês estão estruturando esse início aí na {{empresa}}?","Um abraço,","{{assinatura}}"]},
+ convA:{h:"Convite no LinkedIn · Segmento A (minutos após o e-mail)",txt:["Oi, {{nome}}. Te mandei um e-mail agora há pouco sobre agenda comercial e indicação. Preferi conectar por aqui também, fica mais fácil se fizer sentido conversar."]},
+ convB:{h:"Convite no LinkedIn · Segmento B",txt:["Oi, {{nome}}. Te mandei um e-mail agora há pouco sobre o começo do time de pré-vendas. Preferi conectar por aqui também, fica mais fácil se fizer sentido conversar."]},
+ agr:{h:"Agradecimento (após o aceite)",txt:["Obrigada por aceitar, {{nome}}! Bom estarmos conectados por aqui."]},
+ wpp2:{h:"WhatsApp aviso (só com critério; 10 min antes da ligação)",txt:["Oi, {{nome}}, tudo bem? Aqui é a Daniela, da CadenciaB2B. Te mandei um e-mail ontem e nos conectamos no LinkedIn. Vou te dar um alô rápido daqui a uns minutinhos, com uma pergunta bem direta sobre a agenda comercial aí da {{empresa}}. Se o momento for ruim, me avisa por aqui 👍"]},
+ lig1:{h:"Ligação 1 · roteiro",txt:["Abertura: \"Oi, {{nome}}, aqui é a Daniela, da CadenciaB2B. Te mandei um e-mail ontem sobre agenda comercial. Posso tomar 30 segundos para te dizer por que liguei, e você me fala se faz sentido continuar?\"","Contexto: \"Eu trabalho com empresas B2B que crescem por indicação e querem um ritmo previsível de reuniões com decisores.\"","Descoberta (uma por vez, e escutar): \"Hoje, de onde vêm os clientes novos de vocês?\" / \"Como está a agenda do time comercial neste mês, comparado com o anterior?\" / \"Quem faz prospecção ativa aí hoje, e quanto tempo sobra para isso?\"","Pedido: \"Faz sentido a gente conversar 30 minutos? Eu levo uma amostra de 30 empresas do seu perfil e um e-mail escrito para elas, e você vê na prática como eu trabalho. Terça ou quinta fica melhor?\"","Caixa postal: \"Oi, {{nome}}, Daniela da CadenciaB2B. Te mandei um e-mail sobre a agenda comercial da {{empresa}}. Te escrevo por lá. Obrigada!\"","Se cair na recepção: \"Oi, aqui é a Daniela, falo com o {{nome}} sobre a agenda comercial. Ele está?\" Se pedirem recado, pergunte o melhor horário para encontrá-lo."]},
+ li4:{h:"LinkedIn: pergunta (se aceitou a conexão)",txt:["{{nome}}, deixa eu te fazer uma pergunta direta: hoje, o que pesa mais aí na {{empresa}}:","1. ter poucas reuniões novas no mês, ou","2. ter reuniões, mas com quem não decide? Fiquei curiosa para entender como funciona por aí."]},
+ e2A:{h:"E-mail 2 · Segmento A (resposta no fio do e-mail 1)",assunto:"Quem prospecta quando o time está vendendo?",txt:["Olá, {{nome}},","Em time comercial enxuto, quase sempre acontece o mesmo: quando o time está fechando, ninguém prospecta. Quando para de fechar, a agenda já esvaziou.","Não é falta de vontade. É que prospectar e vender ao mesmo tempo não cabe no dia.","É isso que eu resolvo: monto e opero a prospecção de empresas B2B (lista, mensagens e ligações) até a reunião com quem decide. O seu time só entra na conversa.","Vale 20 minutos para eu te mostrar como faria isso com a {{empresa}}?","Abraços,","{{assinatura}}"]},
+ e2B:{h:"E-mail 2 · Segmento B (resposta no fio do e-mail 1)",assunto:"Lista, roteiro e cadência para o SDR",txt:["Olá, {{nome}},","SDR novo rende rápido quando recebe três coisas prontas: o perfil certo de cliente, a lista de quem procurar e uma cadência com mensagens testadas.","É exatamente o que eu entrego: monto o perfil de cliente, a lista verificada e a cadência completa, para o seu SDR já começar com método. Se fizer sentido, também opero junto com ele no início.","Vale 20 minutos para eu te mostrar como ficaria o começo do seu SDR com isso pronto?","Abraços,","{{assinatura}}"]},
+ lig2:{h:"Ligação 2 · horário diferente da 1",txt:["Mesmo roteiro da Ligação 1, abrindo com: \"Te mandei um e-mail sobre o tempo que o time comercial perde prospectando...\""]},
+ audio5:{h:"Áudio no WhatsApp (se não atender; só com critério; até 30 s)",txt:["Oi, {{nome}}, Daniela da CadenciaB2B. Tentei te ligar agora, imagino que a rotina esteja corrida. Só queria deixar um olá e comentar um padrão que vejo muito: a empresa cresce por indicação e, quando a indicação diminui, a agenda esvazia junto. Se fizer sentido, me responde por aqui que eu te conto como resolvo isso. Um abraço!"]},
+ e3:{h:"E-mail 3 · causa, visão e oferta de valor",assunto:"Não é falta de esforço",txt:["Olá, {{nome}},","Posso estar errada, mas na maioria das empresas com quem converso o problema da prospecção não é esforço. É ritmo.","Ela acontece em ondas: uma semana de força-tarefa, depois o time volta para a carteira e ela para. Sem ritmo não tem dado, e sem dado ninguém sabe o que funciona.","Quando a prospecção vira processo, com cadência, acompanhamento e números toda semana, a agenda fica previsível. Foi assim que cheguei a 50 reuniões qualificadas em um único mês.","Uma ideia prática: posso te mandar 10 empresas do perfil de cliente da {{empresa}} que estão com sinal de compra agora, sem compromisso. Se fizer sentido, janeiro já começa com essas conversas na agenda.","Quer que eu mande?","Abraços,","{{assinatura}}"]},
+ bump7:{h:"LinkedIn bump",txt:["{{nome}}, vou insistir só mais uma vez para não deixar passar: na sua visão, hoje o desafio está mais em achar com quem conversar… ou em manter a prospecção constante? Se não fizer sentido, me fala que eu paro por aqui 🙂"]},
+ lig3:{h:"Ligação 3",txt:["Mesmo roteiro da Ligação 1, abrindo com: \"Te mandei um e-mail ontem dizendo que o problema da prospecção quase nunca é esforço, é ritmo. Queria ouvir sua opinião: como é aí?\""]},
+ lig4:{h:"Ligação 4 · última tentativa",txt:["Mesmo roteiro; se não atender, sem recado. O e-mail de encerramento sai em seguida."]},
+ e4:{h:"E-mail 4 · encerramento + pedido de indicação",assunto:"encerro por aqui?",txt:["Olá, {{nome}},","Acho que te procurei no momento errado, então vou encerrar por aqui.","Só uma pergunta antes: se não é com você, quem cuida da geração de novos clientes aí na {{empresa}}? Fico grata se puder me indicar.","E se em algum momento a agenda do time apertar, é só responder este e-mail. Seguimos em paz 🙂","Obrigada,","{{assinatura}}"]}
+};
+const DIAS=[
+ {d:1,t:"E-mail 1 + convite no LinkedIn + agradecimento",obj:"P3 · problema visível: reconhecimento imediato",msgs:["e1A","e1B","convA","convB","agr"]},
+ {d:2,t:"WhatsApp aviso (com critério) + Ligação 1",obj:"P3 · aumentar o atendimento",msgs:["wpp2","lig1"]},
+ {d:3,rest:true},
+ {d:4,t:"LinkedIn pergunta + E-mail 2",obj:"P3 · custo do problema, por dois canais",msgs:["li4","e2A","e2B"]},
+ {d:5,t:"Ligação 2 + áudio no WhatsApp (com critério)",obj:"P3 · humanizar",msgs:["lig2","audio5"]},
+ {d:6,rest:true},
+ {d:7,t:"E-mail 3 + LinkedIn bump",obj:"P2 + P1 · causa, visão e amostra grátis de 10 empresas",msgs:["e3","bump7"]},
+ {d:8,t:"Ligação 3",obj:"P2 · conectar após o estímulo",msgs:["lig3"]},
+ {d:9,rest:true},
+ {d:10,t:"Ligação 4 + E-mail 4",obj:"Encerramento: porta aberta + pedido de indicação",msgs:["lig4","e4"]}
+];
+
+const COLS=[
+ {k:"qualificado",t:"Qualificado",sh:"Qualif.",d:"Veio do formulário: responder no mesmo dia",pre:true},
+ {k:"abordar",t:"A abordar",sh:"Abordar",d:"Na lista: conferir ICP, e-mail e sinal",pre:true},
+ {k:"D0",t:"D0",d:"Entrada: ICP, sinal de compra, e-mail ou LinkedIn"},
+ {k:"D1",t:"D1",d:"E-mail 1 + convite + agradecimento"},
+ {k:"D2",t:"D2",d:"WhatsApp aviso (critério) + Ligação 1"},
+ {k:"D3",t:"D3",d:"Intervalo",rest:true},
+ {k:"D4",t:"D4",d:"LinkedIn pergunta + E-mail 2"},
+ {k:"D5",t:"D5",d:"Ligação 2 + áudio no WhatsApp (critério)"},
+ {k:"D6",t:"D6",d:"Intervalo",rest:true},
+ {k:"D7",t:"D7",d:"E-mail 3 + LinkedIn bump"},
+ {k:"D8",t:"D8",d:"Ligação 3"},
+ {k:"D9",t:"D9",d:"Intervalo",rest:true},
+ {k:"D10",t:"D10",d:"Ligação 4 + E-mail 4 (encerramento)"},
+ {k:"respondeu",t:"Respondeu",sh:"Respondeu",d:"Sai da cadência: responder em até 2h propondo a call",out:true},
+ {k:"reuniao",t:"Reunião agendada",sh:"Reunião",d:"Call de 20–30 min com amostra de 30 empresas",out:true},
+ {k:"proposta",t:"Proposta enviada",sh:"Proposta",d:"Acompanhar até fechar, em até 7 dias",out:true},
+ {k:"cliente",t:"Cliente",sh:"Cliente",d:"Fechou: criar o card em Clientes e projetos",out:true},
+ {k:"nutrir",t:"Nutrir",sh:"Nutrir",d:"Volta em 60 dias com um dado novo",out:true},
+ {k:"perdido",t:"Perdido",sh:"Perdido",d:"Sem interesse ou fora do perfil",out:true},
+ {k:"parceiro",t:"Parceiro",sh:"Parceiro",d:"SDR, consultor ou agência (formulário)",out:true,x:true},
+ {k:"foraperfil",t:"Fora do perfil",sh:"Fora perfil",d:"Formulário fora do ICP",out:true,x:true},
+ {k:"confirmar",t:"A confirmar ICP",sh:"Confirmar",d:"Conferir porte e segmento",out:true,x:true},
+ {k:"foraporte",t:"Fora do porte (>100)",sh:"Fora porte",d:"Decidir se entram ou não",out:true,x:true}
+];
+const COLIDX=Object.fromEntries(COLS.map((c,i)=>[c.k,i]));
+const STEPS=[
+ {k:"d0_perfil",dia:0,ab:"ICP",nm:"ICP conferido",prep:true},
+ {k:"d0_sinal",dia:0,ab:"Sinal",nm:"Sinal de compra registrado",prep:true},
+ {k:"d1_email",dia:1,c:"e",ab:"E1",nm:"E-mail 1",tpl:"e1"},
+ {k:"d1_li",dia:1,c:"l",ab:"Convite",nm:"Convite no LinkedIn",tpl:"conv"},
+ {k:"d1_agr",dia:1,c:"l",ab:"Obrig.",nm:"Agradecimento após aceite",cond:"aceitou",tpl:"agr"},
+ {k:"d2_wpp",dia:2,c:"w",ab:"WA",nm:"WhatsApp aviso",opt:true,tpl:"wpp2"},
+ {k:"d2_lig",dia:2,c:"c",ab:"Lig.1",nm:"Ligação 1",tpl:"lig1",script:true},
+ {k:"d4_li",dia:4,c:"l",ab:"LI",nm:"LinkedIn: pergunta",cond:"aceitou",tpl:"li4"},
+ {k:"d4_email",dia:4,c:"e",ab:"E2",nm:"E-mail 2",tpl:"e2"},
+ {k:"d5_lig",dia:5,c:"c",ab:"Lig.2",nm:"Ligação 2",tpl:"lig2",script:true},
+ {k:"d5_audio",dia:5,c:"w",ab:"Áudio",nm:"Áudio no WhatsApp",opt:true,tpl:"audio5"},
+ {k:"d7_email",dia:7,c:"e",ab:"E3",nm:"E-mail 3",tpl:"e3"},
+ {k:"d7_li",dia:7,c:"l",ab:"Bump",nm:"LinkedIn bump",tpl:"bump7"},
+ {k:"d8_lig",dia:8,c:"c",ab:"Lig.3",nm:"Ligação 3",tpl:"lig3",script:true},
+ {k:"d10_lig",dia:10,c:"c",ab:"Lig.4",nm:"Ligação 4",tpl:"lig4",script:true},
+ {k:"d10_email",dia:10,c:"e",ab:"E4",nm:"E-mail 4",tpl:"e4"}
+];
+const TOQUES=STEPS.filter(s=>!s.prep);
+const ORIGENS=["Outbound","Indicação","Rede pessoal","Inbound/LinkedIn","Post","Lista Decisores TI (11/11)","Lista ICP verificada (16/11)","Outro"];
+
+let senha=localStorage.getItem("crm_senha")||"",leads=[],acts=[],openId=null,dragId=null,lastErr="";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtD=ms=>ms?new Date(ms).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):"";
+const fmtTs=ms=>ms?fmtD(ms)+" "+new Date(ms).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+const dayOf=l=>/^D\d+$/.test(l.coluna)?+l.coluna.slice(1):null;
+const colOf=l=>COLS[COLIDX[l.coluna]??COLIDX.abordar];
+const st=(l,k)=>(l.passos&&l.passos[k])||"";
+const stEm=(l,k)=>(l.passosEm&&l.passosEm[k])||0;
+const applies=(l,s)=>!(s.cond==="aceitou"&&!l.aceitou);
+const segPill=l=>l.segmento==="B"?`<span class="pill sau">B · SDR novo</span>`:`<span class="pill fin">A · indicação</span>`;
+function bdSince(ms){if(!ms)return 0;const a=new Date(ms);a.setHours(0,0,0,0);const b=new Date();b.setHours(0,0,0,0);let n=0;const x=new Date(a);x.setDate(x.getDate()+1);while(x<=b){if(x.getDay()%6)n++;x.setDate(x.getDate()+1)}return n}
+function pendingOf(l){const d=dayOf(l);if(d==null)return[];return STEPS.filter(s=>s.dia===d&&!st(l,s.k)&&applies(l,s)&&!s.opt)}
+function companyAlert(l){return !!l.empresa&&leads.some(o=>o.id!==l.id&&o.empresa===l.empresa&&(o.coluna==="respondeu"||o.coluna==="reuniao"))&&dayOf(l)!=null}
+
+/* ---------- acesso ao Notion pelo intermediário ---------- */
+async function call(body){
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-CRM-Senha":senha},body:JSON.stringify(body)});
+  if(r.status===401){logout("Senha incorreta ou alterada. Entre de novo.");throw {code:"senha"}}
+  let d={};try{d=await r.json()}catch(_){}
+  if(!r.ok)throw {code:d.erro||("HTTP "+r.status)};
+  return d;
+}
+function logout(msg){senha="";localStorage.removeItem("crm_senha");$("app").hidden=true;$("login").hidden=false;$("lerr").textContent=msg||"";$("pw").value="";setTimeout(()=>$("pw").focus(),30)}
+$("login").addEventListener("submit",async e=>{e.preventDefault();senha=$("pw").value;$("lerr").textContent="Entrando…";
+  try{await load();localStorage.setItem("crm_senha",senha);$("login").hidden=true;$("app").hidden=false;$("lerr").textContent=""}
+  catch(err){if(err.code!=="senha")$("lerr").textContent="Não foi possível conectar ("+err.code+"). Tente de novo."}});
+$("sair").addEventListener("click",()=>logout(""));
+$("reload").addEventListener("click",()=>load().then(()=>toast("Atualizado")).catch(()=>{}));
+
+function rebuildActs(){acts=leads.flatMap(l=>(l.hist||[]).map(h=>({...h,lead:l.id}))).sort((a,b)=>b.ts-a.ts)}
+async function load(){
+  const d=await call({acao:"listar"});
+  leads=d.leads.sort((a,b)=>a.ordem-b.ordem);rebuildActs();
+  $("status").textContent=`Dados do Notion · ${leads.length} contatos · atualizado às ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`;$("status").className="status";
+  renderData();
+}
+
+/* ---------- Kanban ---------- */
+function visibleCols(){return COLS.filter(c=>!c.x||$("fextra").checked)}
+function cardHTML(l){
+  const d=dayOf(l);const V=visibleCols();const i=V.findIndex(c=>c.k===l.coluna);
+  const todays=d==null?[]:STEPS.filter(s=>s.dia===d);
+  const tks=todays.map(s=>{const v=st(l,s.k);const cls=v==="feito"?"done":v==="pulado"?"skip":(!applies(l,s)||s.opt)?"":"pend";return `<span class="tk ${cls}" title="${esc(s.nm)}${s.opt?" (só com critério)":""}${s.cond?" (se aceitou)":""}">${s.ab}</span>`}).join("");
+  const stale=d!=null&&bdSince(l.colunaDesde)>=1&&pendingOf(l).length;
+  return `<div class="card" data-id="${l.id}" draggable="true" role="button" tabindex="0" aria-label="${esc(l.nome)}, ${esc(l.empresa)}">
+    <div><div class="nm">${esc(l.nome)}</div><div class="cg">${esc(l.cargo)}</div></div>
+    <div class="em">${esc(l.empresa)}${l.prioridade?` <span class="pill">${esc(l.prioridade)}</span>`:""}</div>
+    <div class="row">${d!=null?segPill(l):""}${l.material?`<span class="pill acc">${esc(l.material)}</span>`:""}${d!=null&&!l.sinal?'<span class="pill warn">sem sinal</span>':""}${l.aceitou?'<span class="pill acc">LinkedIn aceito</span>':""}${!l.email?'<span class="pill warn">sem e-mail</span>':""}${stale?'<span class="pill bad">atrasado</span>':""}${companyAlert(l)?'<span class="pill bad">empresa respondeu</span>':""}</div>
+    ${tks?`<div class="todo">${tks}</div>`:""}
+    <div class="mv"><button data-mv="-1" data-id="${l.id}" ${i<=0?"disabled":""} aria-label="Voltar">‹ ${i>0?V[i-1].t:""}</button><span class="muted" style="font-size:11px;align-self:center">${l.colunaDesde?"desde "+fmtD(l.colunaDesde):""}</span><button data-mv="1" data-id="${l.id}" ${i<0||i===V.length-1?"disabled":""} aria-label="Avançar">${i>=0&&i<V.length-1?V[i+1].t:""} ›</button></div>
+  </div>`;
+}
+function renderBoard(){
+  const q=$("q").value.trim().toLowerCase(),fs=$("fsetor").value,fp=$("fprio").value;
+  const L=leads.filter(l=>(!fs||(l.segmento||"A")===fs)&&(!fp||l.prioridade===fp)&&(!q||(l.nome+" "+l.empresa+" "+l.cargo).toLowerCase().includes(q)));
+  $("board").innerHTML=visibleCols().map(c=>{const cs=L.filter(l=>l.coluna===c.k);const pend=cs.reduce((n,l)=>n+pendingOf(l).length,0);
+    return `<div class="col ${c.rest?"rest":""} ${c.out?"out":""} ${c.pre?"pre":""}" data-col="${c.k}"><header><div class="t"><b>${c.t}</b><span class="n">${cs.length}${pend?` · <span style="color:var(--warn)">${pend} a fazer</span>`:""}</span></div><span class="d">${c.d}</span></header><div class="cards">${cs.map(cardHTML).join("")}</div></div>`}).join("");
+}
+async function moveTo(id,col){
+  const l=leads.find(x=>x.id===id);if(!l||l.coluna===col)return;
+  const from=colOf(l).t,to=COLS[COLIDX[col]].t;
+  if(await writeLead(id,{coluna:col,colunaDesde:Date.now()},{dia:col,texto:`Movido de ${from} para ${to}`})){toast(`${l.nome}: ${to}`);if(["D1","D2","D4","D5","D7","D8","D10"].includes(col)){openLead(id);setTimeout(()=>{const m=$("msgs");if(m)m.scrollIntoView({block:"start"})},150)}}
+}
+document.addEventListener("click",e=>{
+  const mv=e.target.closest("[data-mv]");if(mv){e.stopPropagation();if(mv.disabled)return;const l=leads.find(x=>x.id===mv.dataset.id);const V=visibleCols();const i=V.findIndex(c=>c.k===l.coluna)+(+mv.dataset.mv);if(V[i])moveTo(l.id,V[i].k);return}
+  const c=e.target.closest(".card");if(c){openLead(c.dataset.id);return}
+  const lk=e.target.closest("[data-open]");if(lk){openLead(lk.dataset.open)}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("drawer").hidden)closeLead();const c=e.target.closest&&e.target.closest(".card");if(c&&(e.key==="Enter"||e.key===" ")&&e.target===c){e.preventDefault();openLead(c.dataset.id)}});
+document.addEventListener("dragstart",e=>{const c=e.target.closest(".card");if(!c)return;dragId=c.dataset.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",dragId)}catch(_){}});
+document.addEventListener("dragover",e=>{const col=e.target.closest(".col");if(!col||!dragId)return;e.preventDefault();document.querySelectorAll(".col.over").forEach(x=>x!==col&&x.classList.remove("over"));col.classList.add("over")});
+document.addEventListener("dragleave",e=>{const col=e.target.closest(".col");if(col&&!col.contains(e.relatedTarget))col.classList.remove("over")});
+document.addEventListener("drop",e=>{const col=e.target.closest(".col");document.querySelectorAll(".col.over").forEach(x=>x.classList.remove("over"));if(!col||!dragId)return;e.preventDefault();moveTo(dragId,col.dataset.col);dragId=null});
+document.addEventListener("dragend",()=>{dragId=null;document.querySelectorAll(".col.over").forEach(x=>x.classList.remove("over"))});
+
+/* ---------- mensagens personalizadas por lead ---------- */
+const firstName=l=>String(l.nome||"").split(/\s+/)[0]||"";
+const isB=l=>l.segmento==="B";
+function fillTpl(key,l){
+  const T=TPL[key];const sinal=(l.sinal||"").trim().replace(/[.\s]+$/,"");const ponte=(l.ponte||"").trim();
+  const seg=(l.setor||"").trim()||"[segmento]";
+  const abertura=sinal?`Vi que ${sinal}.${ponte?" "+ponte:""}`:`Converso com muitos fundadores de empresas de ${seg} e resolvi escrever.`;
+  const aberturaB=sinal?`Vi que ${sinal}. Contratar SDR é um ótimo passo.`:`Converso com muitos fundadores de empresas de ${seg} e resolvi escrever.`;
+  let t=T.txt.join("\n\n").replace("{{abertura}}",abertura).replace("{{aberturaB}}",aberturaB)
+    .replace(/\{\{nome\}\}/g,firstName(l)).replace(/\{\{empresa\}\}/g,l.empresa||"").replace("{{assinatura}}",ASSIN.join("\n"));
+  return t.replace(/(Um abraço,|Abraços,|Obrigada,)\n\n/,"$1\n");
+}
+function tplKey(s,l){return s.tpl==="e1"?(isB(l)?"e1B":"e1A"):s.tpl==="conv"?(isB(l)?"convB":"convA"):s.tpl==="e2"?(isB(l)?"e2B":"e2A"):s.tpl}
+function msgsFor(l){
+  const d=dayOf(l);if(d==null)return null;
+  return STEPS.filter(s=>s.dia===d&&s.tpl).map(s=>{const key=tplKey(s,l);const T=TPL[key];
+    return {k:s.k,canal:s.nm,assunto:T.assunto||"",texto:fillTpl(key,l),script:!!s.script,
+      cond:s.cond&&!l.aceitou?"Só se ele aceitou o convite.":s.opt?"Só com critério: aceitou a conexão, respondeu algum contato ou o número é o comercial público. Nunca mais de 2 sem resposta.":"",
+      limite:s.k==="d1_li"?300:0,thread:s.k==="d4_email"?"Enviar como resposta no fio do e-mail 1.":""}});
+}
+function msgSection(l){
+  const d=dayOf(l);const M=msgsFor(l);
+  if(M==null)return "";
+  if(!M.length)return `<div class="sect" id="msgs"><h3>Mensagens de D${d}</h3><span class="note">${d===0?"O card está em D0: confira o ICP e registre o sinal de compra. As mensagens aparecem aqui quando ele passar para D1.":"Dia de intervalo: nenhum toque."}</span></div>`;
+  return `<div class="sect" id="msgs"><h3>D${d} · textos prontos para copiar</h3>${M.map((m,i)=>{const done=st(l,m.k)==="feito";const warn=[];
+    if(m.k==="d1_email"&&!(l.sinal||"").trim())warn.push("sem sinal de compra: vai a abertura por segmento"+((l.setor||"").trim()?"":" (preencha o setor do lead)"));
+    if(m.k==="d1_email"&&(l.sinal||"").trim()&&!(l.ponte||"").trim()&&!isB(l))warn.push("sem ponte: a frase que liga o sinal à agenda comercial");
+    if(m.thread)warn.push(m.thread);if(m.cond)warn.push(m.cond);
+    const len=m.texto.length;
+    return `<div class="mcopy"><div class="steprow"><b>${esc(m.canal)}${m.script?' <span class="note">(roteiro)</span>':""}</b>${done?'<span class="pill ok">feito</span>':""}</div>
+      ${m.assunto?`<div class="note">Assunto: <span style="color:var(--ink)">${esc(m.assunto)}</span></div>`:""}
+      <textarea readonly id="mt${i}" rows="${Math.min(14,Math.max(3,Math.ceil(len/60)))}" aria-label="${esc(m.canal)}">${esc(m.texto)}</textarea>
+      ${m.limite?`<div class="note" style="color:${len>m.limite?"var(--bad)":"var(--muted)"}">${len} de ${m.limite} caracteres da nota do convite</div>`:""}
+      ${warn.length?`<div class="note" style="color:var(--warn)">${warn.map(esc).join(" · ")}</div>`:""}
+      <div class="movebar"><button class="btn" data-copy="${i}">Copiar</button>${m.assunto?`<button class="btn" data-copysub="${i}">Copiar assunto</button>`:""}${!done?`<button class="btn pri" data-copy="${i}" data-mark="${m.k}">${m.script?"Marcar ligação feita":"Copiar e marcar feito"}</button>`:""}</div></div>`}).join("")}</div>`;
+}
+async function copyText(t,ta){
+  try{await navigator.clipboard.writeText(t);toast("Copiado");return true}
+  catch(e){if(ta){ta.focus();ta.select();try{if(document.execCommand("copy")){toast("Copiado");return true}}catch(_){} }toast("Texto selecionado: use Ctrl+C (ou Copiar no celular).");return false}
+}
+
+/* ---------- ficha do lead ---------- */
+function openLead(id){openId=id;$("drawer").hidden=false;$("scrim").hidden=false;renderDrawer()}
+function closeLead(){openId=null;$("drawer").hidden=true;$("scrim").hidden=true}
+$("scrim").addEventListener("click",closeLead);
+function renderDrawer(){
+  if(!openId)return;const ae=document.activeElement;if(ae&&$("drawer").contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.type!=="checkbox")return;
+  const l=leads.find(x=>x.id===openId);if(!l){closeLead();return}
+  const cur=dayOf(l);const mine=acts.filter(a=>a.lead===l.id);
+  const outros=leads.filter(o=>o.empresa&&o.empresa===l.empresa&&o.id!==l.id);
+  const dayRows=COLS.filter(c=>/^D\d+$/.test(c.k)).map(c=>{const n=+c.k.slice(1);const ss=STEPS.filter(s=>s.dia===n);const evs=mine.filter(a=>a.dia===c.k);
+    const stepsH=ss.map(s=>{const v=st(l,s.k);return `<div class="steprow"><span>${esc(s.nm)}${s.cond?' <span class="note">(se aceitou)</span>':""}${s.opt?' <span class="note">(só com critério)</span>':""}${v&&stEm(l,s.k)?` <span class="note">· ${v} em ${fmtTs(stEm(l,s.k))}</span>`:""}</span><span class="seg" role="group" aria-label="${esc(s.nm)}">${["","feito","pulado"].map(o=>`<button data-step="${s.k}" data-v="${o}" aria-pressed="${v===o}">${o||"pendente"}</button>`).join("")}</span></div>`}).join("");
+    const evH=evs.length?`<div class="hist">${evs.map(a=>`<div><span class="mono muted">${fmtTs(a.ts)}</span><span>${esc(a.texto)}</span></div>`).join("")}</div>`:"";
+    return `<div class="dl ${cur===n?"cur":""}"><span class="dn">D${n}</span><div class="ev">${stepsH||`<span class="note">${esc(c.d)}</span>`}${evH}</div></div>`}).join("");
+  $("drawer").innerHTML=`
+   <div class="hd"><div><span class="lbl">${esc(l.empresa)}</span><h2 style="font-size:20px">${esc(l.nome)}</h2><div class="muted">${esc(l.cargo)}</div></div><button class="x" id="dclose" aria-label="Fechar">×</button></div>
+   <div class="sect"><div class="movebar"><span class="lbl">Coluna</span><select id="dcol" aria-label="Coluna do card">${COLS.map(c=>`<option value="${c.k}" ${c.k===l.coluna?"selected":""}>${c.t}${/^D/.test(c.k)?" · "+c.d:""}</option>`).join("")}</select></div>
+     ${companyAlert(l)?'<div class="pill bad" style="white-space:normal">Outro lead desta empresa respondeu: pausar a cadência deste.</div>':""}
+     <a href="${esc(l.url)}" target="_blank" rel="noopener" class="note">Abrir no Notion ↗</a></div>
+   ${msgSection(l)}
+   <div class="sect">
+     <div class="frm">
+       <div class="field"><label class="lbl" for="dnome">Nome</label><input type="text" id="dnome" value="${esc(l.nome)}"></div>
+       <div class="field"><label class="lbl" for="dcargo">Cargo</label><input type="text" id="dcargo" value="${esc(l.cargo)}"></div>
+       <div class="field"><label class="lbl" for="dempresa">Empresa</label><input type="text" id="dempresa" value="${esc(l.empresa)}"></div>
+       <div class="field"><label class="lbl" for="dsetor">Setor da empresa</label><input type="text" id="dsetor" value="${esc(l.setor)}" placeholder="ex.: serviços de TI"></div>
+       <div class="field"><label class="lbl" for="dseg">Segmento da cadência</label><select id="dseg"><option value="A" ${l.segmento!=="B"?"selected":""}>A · cresce por indicação</option><option value="B" ${l.segmento==="B"?"selected":""}>B · SDR recém-contratado</option></select></div>
+       <div class="field"><label class="lbl" for="dorigem">Origem</label><input type="text" id="dorigem" value="${esc(l.origem)}" list="origens"></div>
+       <div class="field"><label class="lbl" for="demail">E-mail</label><input type="email" id="demail" value="${esc(l.email)}" placeholder="a levantar"></div>
+       <div class="field"><label class="lbl" for="dtel">Telefone / WhatsApp</label><input type="tel" id="dtel" value="${esc(l.telefone)}"></div>
+       <div class="field"><label class="lbl" for="dli">LinkedIn (URL)</label><input type="text" id="dli" value="${esc(l.linkedin)}"></div>
+       <div class="field"><label class="lbl" for="dlocal">Cidade / UF</label><input type="text" id="dlocal" value="${esc(l.local)}"></div>
+     </div>
+     <div class="note">${l.funcionarios?"Funcionários: "+esc(l.funcionarios)+" · ":""}${l.foco?"Foco: "+esc(l.foco)+" · ":""}${l.prioridade?"Prioridade "+esc(l.prioridade):""}${l.material?" · Material pedido: "+esc(l.material):""}</div>
+     ${l.linkedin?`<a href="${esc(/^https?:/.test(l.linkedin)?l.linkedin:"https://"+l.linkedin)}" target="_blank" rel="noopener" style="font-weight:700">Abrir perfil no LinkedIn ↗</a>`:""}
+     <div class="field"><label class="lbl" for="dsinal">Sinal de compra (completa a frase “Vi que…”)</label><textarea id="dsinal" placeholder="ex.: a empresa abriu vaga de SDR na semana passada">${esc(l.sinal)}</textarea></div>
+     <div class="field"><label class="lbl" for="dponte">Ponte (liga o sinal à agenda comercial; segmento A)</label><textarea id="dponte" placeholder="ex.: Expansão costuma trazer meta nova, e meta nova pede agenda cheia.">${esc(l.ponte)}</textarea></div>
+     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="daceitou" ${l.aceitou?"checked":""}> Aceitou o convite no LinkedIn</label>
+     <div class="field"><label class="lbl" for="dnotas">Notas</label><textarea id="dnotas">${esc(l.notas)}</textarea></div>
+     <div style="font-size:13px">Outros leads da empresa: ${outros.length?outros.map(o=>`<button class="linkbtn" data-open="${o.id}">${esc(o.nome)}</button> <span class="muted">(${colOf(o).t})</span>`).join(", "):"nenhum"}</div>
+   </div>
+   <div class="sect"><h3>Atividades dia a dia</h3>
+     <div class="addact"><input type="text" id="dact" placeholder="Registrar atividade em ${colOf(l).t}: ex. visitou o perfil" aria-label="Nova atividade"><button class="btn pri" id="dactb">Registrar</button></div>
+     <div class="daylist">${dayRows}</div>
+     ${mine.filter(a=>!/^D\d+$/.test(a.dia)).length?`<h3>Fora da cadência</h3><div class="hist">${mine.filter(a=>!/^D\d+$/.test(a.dia)).map(a=>`<div><span class="mono muted">${fmtTs(a.ts)}</span><span>${esc(a.texto)}</span></div>`).join("")}</div>`:""}
+   </div>
+   <div><button class="btn" id="ddel" style="color:var(--bad)">Arquivar lead</button> <span class="note">(vai para a lixeira do Notion, dá para recuperar)</span></div>`;
+  $("dclose").onclick=closeLead;
+  let arm=false;$("ddel").onclick=async()=>{if(!arm){arm=true;$("ddel").textContent="Clique de novo para arquivar";return}
+    try{await call({acao:"arquivar",id:l.id});leads=leads.filter(x=>x.id!==l.id);rebuildActs();closeLead();renderData();toast("Lead arquivado")}catch(e){toast("Não foi possível arquivar.")}};
+  const MM=msgsFor(l)||[];
+  $("drawer").querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{const i=+b.dataset.copy;const m=MM[i];if(!m)return;
+    const ok=m.script&&b.dataset.mark?true:await copyText(m.texto,$("mt"+i));
+    if(b.dataset.mark&&ok){const s=STEPS.find(x=>x.k===b.dataset.mark);await writeLead(l.id,{passos:{[s.k]:"feito"},passosEm:{[s.k]:Date.now()}},{dia:"D"+s.dia,texto:m.script?`${s.nm}: feita`:`${s.nm}: feito (texto copiado do CRM)`})}});
+  $("drawer").querySelectorAll("[data-copysub]").forEach(b=>b.onclick=()=>{const m=MM[+b.dataset.copysub];if(m)copyText(m.assunto,null)});
+  $("dcol").onchange=e=>moveTo(l.id,e.target.value);
+  const fld=(id,f,label)=>{$(id).onchange=async e=>{const v=e.target.type==="checkbox"?e.target.checked:e.target.value.trim();if((l[f]??"")===v)return;
+    if(await writeLead(l.id,{[f]:v},{dia:l.coluna,texto:label(v),auto:f!=="aceitou"}))toast("Salvo no Notion")}};
+  [["dnome","nome","Nome"],["dcargo","cargo","Cargo"],["dempresa","empresa","Empresa"],["dsetor","setor","Setor"],["dseg","segmento","Segmento"],["dorigem","origem","Origem"],["demail","email","E-mail"],["dtel","telefone","Telefone"],["dli","linkedin","LinkedIn"],["dlocal","local","Cidade"],["dsinal","sinal","Sinal de compra"],["dponte","ponte","Ponte"],["dnotas","notas","Notas"]].forEach(([id,f,n])=>fld(id,f,()=>n+" atualizado"));
+  fld("daceitou","aceitou",v=>v?"Aceitou o convite no LinkedIn":"Aceite no LinkedIn desmarcado");
+  const add=async()=>{const v=$("dact").value.trim();if(!v)return;if(await writeLead(l.id,{},{dia:l.coluna,texto:v})){toast("Atividade registrada")}};
+  $("dactb").onclick=add;$("dact").onkeydown=e=>{if(e.key==="Enter")add()};
+  $("drawer").querySelectorAll("[data-step]").forEach(b=>b.onclick=async()=>{const s=STEPS.find(x=>x.k===b.dataset.step);const v=b.dataset.v;if(st(l,s.k)===v)return;
+    await writeLead(l.id,{passos:{[s.k]:v},passosEm:{[s.k]:v?Date.now():0}},{dia:"D"+s.dia,texto:`${s.nm}: ${v||"voltou a pendente"}`})});
+}
+
+/* ---------- painel geral ---------- */
+function kpi(v,l,s){return `<div class="kpi"><span class="lbl">${l}</span><span class="v">${v}</span><span class="s">${s||"&nbsp;"}</span></div>`}
+function renderPainel(){
+  const N=leads.length,emp=new Set(leads.map(l=>l.empresa).filter(Boolean)).size;
+  const inCad=leads.filter(l=>{const d=dayOf(l);return d!=null&&d>=1}).length;
+  const contat=leads.filter(l=>st(l,"d1_email")==="feito"||st(l,"d1_li")==="feito").length;
+  const aceit=leads.filter(l=>l.aceitou).length;
+  const conv=leads.filter(l=>["respondeu","reuniao","proposta","cliente"].includes(l.coluna)).length;
+  const reun=leads.filter(l=>["reuniao","proposta","cliente"].includes(l.coluna)).length;
+  const qual=leads.filter(l=>l.coluna==="qualificado").length;
+  let feitos=0;leads.forEach(l=>TOQUES.forEach(s=>{if(st(l,s.k)==="feito")feitos++}));
+  $("kpis").innerHTML=kpi(N,"Contatos no CRM",emp+" empresas")+kpi(qual,"Qualificados (formulário)","responder no mesmo dia")+kpi(inCad,"Em cadência","entre D1 e D10")+kpi(feitos,"Toques feitos",contat+" leads contatados")+kpi(aceit,"Aceitaram no LinkedIn",contat?Math.round(aceit/contat*100)+"% dos contatados":"")+kpi(conv,"Responderam",contat?Math.round(conv/contat*100)+"% dos contatados":"")+kpi(reun,"Reuniões agendadas","inclui proposta e cliente");
+  const V=COLS.filter(c=>!c.x);const max=Math.max(1,...V.map(c=>leads.filter(l=>l.coluna===c.k).length));
+  $("dist").style.setProperty("--n",V.length);
+  $("dist").innerHTML=V.map(c=>{const n=leads.filter(l=>l.coluna===c.k).length;return `<div class="b ${c.out?"out":""} ${c.pre?"pre":""} ${n?"":"zero"}" title="${esc(c.t)}: ${n}"><span>${n}</span><i style="height:${n?Math.max(4,n/max*100):2}%"></i><small>${esc(c.sh||c.t)}</small></div>`}).join("");
+  const P=leads.map(l=>({l,p:pendingOf(l),late:bdSince(l.colunaDesde)})).filter(x=>x.p.length).sort((a,b)=>b.late-a.late||(COLIDX[b.l.coluna]-COLIDX[a.l.coluna]));
+  $("pend").innerHTML=P.length?`<div class="log">${P.map(({l,p,late})=>`<div style="grid-template-columns:1fr auto"><span><button class="linkbtn" data-open="${l.id}">${esc(l.nome)}</button> <span class="muted">· ${esc(l.empresa)} · ${l.coluna}</span></span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${p.map(s=>`<span class="pill ${late?"bad":"warn"}">${esc(s.nm)}</span>`).join("")}</span></div>`).join("")}</div>`:'<div class="empty">Nenhuma pendência nos cards em cadência.</div>';
+  $("steps").innerHTML=STEPS.map(s=>{const base=leads.filter(l=>(dayOf(l)!=null&&dayOf(l)>=s.dia)||(colOf(l).out&&!colOf(l).x)||st(l,s.k));const d=base.filter(l=>st(l,s.k)==="feito").length,p=base.filter(l=>st(l,s.k)==="pulado").length,t=Math.max(1,base.length);
+    return `<div class="srow"><span class="mono muted">D${s.dia}</span><span class="sn">${esc(s.nm)}</span><div class="stack" role="img" aria-label="${d} feitos e ${p} pulados de ${base.length}"><i class="d" style="width:${d/t*100}%"></i><i class="p" style="width:${p/t*100}%"></i></div><span class="mono" style="text-align:right">${d}/${base.length}</span></div>`}).join("")+`<p class="note" style="margin:6px 0 0">Base: cards que já chegaram ao dia do toque.</p>`;
+  const A=acts.filter(a=>!a.auto);const byId=Object.fromEntries(leads.map(l=>[l.id,l]));
+  $("log").innerHTML=A.length?A.slice(0,15).map(a=>{const l=byId[a.lead];return `<div><span class="mono muted">${fmtTs(a.ts)}</span><span>${l?`<button class="linkbtn" data-open="${l.id}">${esc(l.nome)}</button> `:""}${esc(a.texto)}</span></div>`}).join(""):'<p class="empty" style="margin:0">Nada registrado ainda. Movimentos de card e toques marcados aparecem aqui.</p>';
+}
+function renderEmpresas(){
+  const by={};leads.filter(l=>!colOf(l).x).forEach(l=>(by[l.empresa||"(sem empresa)"]=by[l.empresa||"(sem empresa)"]||[]).push(l));
+  const E=Object.entries(by).sort((a,b)=>a[0].localeCompare(b[0],"pt-BR"));
+  $("emphead").textContent=`Empresas e leads (${E.length} empresas)`;
+  $("emptb").innerHTML=E.map(([e,L])=>L.map((l,i)=>`<tr>${i===0?`<td rowspan="${L.length}"><b>${esc(e)}</b><div class="note mono">${esc(l.telefone)}</div></td><td rowspan="${L.length}">${esc(l.setor)||"—"}</td>`:""}<td><button class="linkbtn" data-open="${l.id}">${esc(l.nome)}</button><div class="note">${esc(l.local)}</div></td><td>${esc(l.cargo)}</td><td><span class="pill ${colOf(l).out?"ok":"acc"}">${colOf(l).t}</span></td><td class="note">${esc(l.sinal)||"—"}</td></tr>`).join("")).join("")||'<tr><td colspan="6" class="muted">Nenhum contato.</td></tr>';
+}
+function renderCadencia(){
+  $("timeline").innerHTML=COLS.filter(c=>/^D/.test(c.k)).map(c=>{const n=+c.k.slice(1);const tags=STEPS.filter(s=>s.dia===n).map(s=>`<li class="${s.c||""}">${esc(s.nm)}</li>`).join("");return `<div class="tday ${c.rest?"rest":""}"><span class="dn">${c.t}</span><ul>${tags||'<li class="muted">intervalo</li>'}</ul></div>`}).join("");
+  $("days").innerHTML=DIAS.filter(d=>!d.rest).map(d=>`<details class="dcard"><summary><span class="dn">D${d.d}</span><span><h3>${d.t}</h3><span class="muted" style="font-size:13px">${d.obj}</span></span><span class="ar" aria-hidden="true">›</span></summary><div class="dbody">${d.msgs.map(k=>{const m=TPL[k];return `<div class="msg"><h4>${esc(m.h)}</h4><div class="col2 en">${m.assunto?`<p class="subj">Assunto: ${esc(m.assunto)}</p>`:""}${m.txt.map(p=>`<p>${esc(p==="{{assinatura}}"?ASSIN.join(" · "):p)}</p>`).join("")}</div></div>`}).join("")}</div></details>`).join("");
+}
+function renderData(){renderBoard();renderPainel();renderEmpresas();renderDrawer()}
+
+/* ---------- abas ---------- */
+const VIEWS=["kanban","painel","empresas","cadencia"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"kanban";VIEWS.forEach(x=>{$("v-"+x).hidden=x!==v;document.querySelector(`.tabs a[data-v="${x}"]`).setAttribute("aria-current",x===v?"page":"false")})}
+addEventListener("hashchange",route);route();
+["q","fsetor","fprio","fextra"].forEach(i=>$(i).addEventListener("input",renderBoard));
+
+/* ---------- gravação ---------- */
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+const busy=new Set();
+async function writeLead(id,patch,act){
+  const l=leads.find(x=>x.id===id);if(!l)return false;
+  if(busy.has(id)){toast("Aguarde a alteração anterior salvar.");return false}
+  busy.add(id);
+  try{
+    const campos={...patch};delete campos.passos;delete campos.passosEm;
+    const hist=act&&!act.auto?[{ts:Date.now(),dia:act.dia||"",texto:act.texto},...(l.hist||[])].slice(0,80):(l.hist||[]);
+    if(patch.passos||patch.passosEm||(act&&!act.auto))campos.toques={passos:{...l.passos,...(patch.passos||{})},passosEm:{...l.passosEm,...(patch.passosEm||{})},hist};
+    const d=await call({acao:"atualizar",id,campos,atividade:act&&!act.auto?{ts:Date.now(),dia:act.dia,texto:act.texto}:null});
+    Object.assign(l,d.lead);rebuildActs();renderData();
+    lastErr="";$("status").textContent="Salvo no Notion.";$("status").className="status";return true}
+  catch(e){if(e.code==="senha")return false;const m="Não foi possível salvar ("+e.code+"). Tente de novo.";toast(m);$("status").textContent="Última alteração não foi salva: "+m;$("status").className="status err";return false}
+  finally{busy.delete(id)}
+}
+/* ---------- novo lead ---------- */
+function openNovo(){openId=null;$("drawer").hidden=false;$("scrim").hidden=false;
+  $("drawer").innerHTML=`<div class="hd"><div><span class="lbl">Entra em D0</span><h2 style="font-size:20px">Novo lead</h2></div><button class="x" id="dclose" aria-label="Fechar">×</button></div>
+  <form id="fnovo" class="sect"><div class="frm">
+   <div class="field"><label class="lbl" for="nnome">Nome *</label><input type="text" id="nnome" required></div>
+   <div class="field"><label class="lbl" for="ncargo">Cargo</label><input type="text" id="ncargo"></div>
+   <div class="field"><label class="lbl" for="nempresa">Empresa *</label><input type="text" id="nempresa" required></div>
+   <div class="field"><label class="lbl" for="nsetor">Setor da empresa</label><input type="text" id="nsetor" placeholder="ex.: serviços de TI"></div>
+   <div class="field"><label class="lbl" for="nseg">Segmento da cadência</label><select id="nseg"><option value="A">A · cresce por indicação</option><option value="B">B · SDR recém-contratado</option></select></div>
+   <div class="field"><label class="lbl" for="norigem">Origem</label><input type="text" id="norigem" list="origens" value="Outbound"></div>
+   <div class="field"><label class="lbl" for="nemail">E-mail</label><input type="email" id="nemail"></div>
+   <div class="field"><label class="lbl" for="ntel">Telefone / WhatsApp</label><input type="tel" id="ntel"></div>
+   <div class="field"><label class="lbl" for="nli">LinkedIn (URL)</label><input type="text" id="nli"></div>
+   <div class="field"><label class="lbl" for="nlocal">Cidade / UF</label><input type="text" id="nlocal"></div></div>
+   <div class="field"><label class="lbl" for="nsinal">Sinal de compra (completa “Vi que…”)</label><textarea id="nsinal"></textarea></div>
+   <div><button class="btn pri" type="submit">Criar card em D0</button></div></form>`;
+  $("dclose").onclick=closeLead;
+  $("fnovo").onsubmit=async e=>{e.preventDefault();const v=id=>$(id).value.trim();if(!v("nnome")||!v("nempresa")){toast("Preencha nome e empresa.");return}
+    const now=Date.now();
+    try{const d=await call({acao:"criar",atividade:{ts:now,dia:"D0",texto:"Lead criado em D0"},campos:{nome:v("nnome"),cargo:v("ncargo"),empresa:v("nempresa"),setor:v("nsetor"),segmento:$("nseg").value,origem:v("norigem"),email:v("nemail"),telefone:v("ntel"),linkedin:v("nli"),local:v("nlocal"),sinal:v("nsinal"),coluna:"D0",colunaDesde:now,toques:{passos:{},passosEm:{},hist:[{ts:now,dia:"D0",texto:"Lead criado em D0"}]}}});
+      leads.push(d.lead);rebuildActs();renderData();toast("Lead criado em D0");openLead(d.lead.id)}
+    catch(err){if(err.code!=="senha")toast("Não foi possível criar ("+err.code+").")}};
+  setTimeout(()=>$("nnome").focus(),50);
+}
+$("novo").addEventListener("click",openNovo);
+document.body.insertAdjacentHTML("beforeend",`<datalist id="origens">${ORIGENS.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`);
+
+/* ---------- início ---------- */
+renderCadencia();
+if(senha){$("app").hidden=false;load().catch(e=>{if(e.code!=="senha"){$("status").textContent="Não foi possível carregar ("+e.code+"). Clique em Atualizar.";$("status").className="status err"}})}
+else logout("");
+setInterval(()=>{if(senha&&!$("app").hidden&&!busy.size&&document.visibilityState==="visible"&&!($("drawer").contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))load().catch(()=>{})},90000);
+})();
+</script>
+</body>
+</html>
